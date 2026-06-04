@@ -1,0 +1,145 @@
+app-id: com.broadcom.VMWareWorkstation
+runtime: org.freedesktop.Platform
+runtime-version: '25.08'
+sdk: org.freedesktop.Sdk
+command: vmware
+# rename-icon: vmware
+# rename-desktop-file: vmware.desktop
+finish-args:
+  - --share=ipc
+  - --share=network
+  - --socket=pulseaudio
+  # Only supports x11
+  - --socket=x11
+modules:
+  - name: vmware
+    buildsystem: simple
+    build-commands:
+      - bash ./VMware-Workstation-Full-26H1-25388281.x86_64.bundle --extract extracted_dir
+      - |
+        cd extracted_dir
+        install -d "${FLATPAK_DEST}"/{share,lib,lib/vmware,bin,lib/vmware-ovftool,include/vmware-vix,vmware-ovftool,share/doc/vmware-vix,lib/vmware-vix,lib/vmware-installer}
+
+        cp -r \
+          vmware-workstation/share/* \
+          vmware-workstation/man \
+          vmware-network-editor-ui/share/* \
+          vmware-other-apps/share/* \
+          "${FLATPAK_DEST}/share"
+      
+        cp -r \
+          vmware-workstation/bin/* \
+          vmware-vmx/{,s}bin/* \
+          vmware-vix-core/bin/* \
+          vmware-vprobe/bin/* \
+          "${FLATPAK_DEST}/bin"
+      
+        cp -r \
+          vmware-workstation/lib/* \
+          vmware-other-apps/lib/* \
+          vmware-vmx/{lib/*,roms} \
+          vmware-vprobe/lib/* \
+          vmware-usbarbitrator/bin \
+          vmware-network-editor/lib \
+          "${FLATPAK_DEST}/lib/vmware"
+      
+        cp -r \
+          vmware-player-setup/vmware-config \
+          "${FLATPAK_DEST}/lib/vmware/setup"
+      
+        cp -r \
+          vmware-vix-lib-Workstation1700/lib/Workstation-17.0.0 \
+          vmware-vix-core/{lib/*,vixwrapper-config.txt} \
+          "${FLATPAK_DEST}/lib/vmware-vix"
+      
+        cp -r \
+          vmware-vix-core/doc/* \
+          "${FLATPAK_DEST}/share/doc/vmware-vix"
+      
+        cp -r \
+          vmware-ovftool/* \
+          "${FLATPAK_DEST}/lib/vmware-ovftool"
+      
+        cp -r \
+          vmware-installer/{python,sopython,vmis,vmis-launcher,vmware-installer,vmware-installer.py} \
+          "${FLATPAK_DEST}/lib/vmware-installer/$vmware_installer_version"
+      
+        cp -r \
+          vmware-vix-core/include/* \
+          "${FLATPAK_DEST}/include/vmware-vix"
+
+        install -Dm 644 "vmware-workstation/doc/EULA" "${FLATPAK_DEST}/share/doc/vmware-workstation/EULA"
+        ln -s "${FLATPAK_DEST}/share/doc/vmware-workstation/EULA" "${FLATPAK_DEST}/share/licenses/vmware/VMware Workstation - EULA.txt"
+        ln -s "${FLATPAK_DEST}/lib/vmware-ovftool/vmware.eula" "${FLATPAK_DEST}/share/licenses/vmware/VMware OVF Tool - EULA.txt"
+        install -Dm 644 "vmware-workstation/doc"/open_source_licenses.txt "${FLATPAK_DEST}/share/licenses/vmware/VMware Workstation open source license.txt"
+        install -Dm 644 "vmware-workstation/doc"/ovftool_open_source_licenses.txt "${FLATPAK_DEST}/share/licenses/vmware/VMware OVF Tool open source license.txt"
+        install -Dm 644 "vmware-vix-core"/open_source_licenses.txt "${FLATPAK_DEST}/share/licenses/vmware/VMware VIX open source license.txt"
+        install -Dm 644 "vmware-vmx/etc/modprobe.d/modprobe-vmware-fuse.conf" "${FLATPAK_DEST}/modprobe.d/vmware-fuse.conf"
+        install -Dpm644 vmware-vmx/extra/modules.xml "${FLATPAK_DEST}/lib/vmware/modules/modules.xml
+        install -Dpm644 vmware-installer/bootstrap "${FLATPAK_DEST}/vmware-installer/bootstrap
+        rm "${FLATPAK_DEST}/lib/vmware-ovftool"/{vmware-eula.rtf,open_source_licenses.txt,manifest.xml}
+
+      - |
+        vmware_installer_version=$(cat "extracted_dir/vmware-installer/manifest.xml" | grep -oPm1 "(?<=<version>)[^<]+")
+        install -d -m 755 "${FLATPAK_DEST}/lib/vmware-installer/$vmware_installer_version"/{lib/lib,artwork}
+        install -Dpm755 configure-initscript.sh "${FLATPAK_DEST}/lib/vmware-installer/$vmware_installer_version/bin/configure-initscript.sh"
+        install -Dpm644 vmware-vix-bootstrap "${FLATPAK_DEST}/etc/vmware-vix/bootstrap"
+        install -Dpm644 vmware-bootstrap "${FLATPAK_DEST}/etc/vmware/bootstrap"
+        install -Dpm644 config "${FLATPAK_DEST}/etc/vmware/config"
+      - |
+          for link in \
+            licenseTool \
+            vmware \
+            vmware-app-control \
+            vmware-enter-serial \
+            vmware-fuseUI \
+            vmware-gksu \
+            vmware-modconfig \
+            vmware-modconfig-console \
+            vmware-mount \
+            vmware-netcfg \
+            vmware-setup-helper \
+            vmware-tray \
+            vmware-vmblock-fuse \
+            vmware-vprobe \
+            vmware-zenity
+          do
+            ln -s ${FLATPAK_DEST}/lib/vmware/bin/appLoader "${FLATPAK_DEST}/lib/vmware/bin/$link"
+          done
+
+          for link in \
+            vmrest
+          do
+            ln -s ${FLATPAK_DEST}/lib/vmware/bin/appLoader "${FLATPAK_DEST}/bin/$link"
+          done
+
+          for link in \
+            vmware-fuseUI \
+            vmware-mount \
+            vmware-netcfg \
+            vmware-usbarbitrator
+          do
+            ln -s ${FLATPAK_DEST}/lib/vmware/bin/$link "${FLATPAK_DEST}/bin/$link"
+          done
+
+          ln -s ${FLATPAK_DEST}/lib/vmware/icu "${FLATPAK_DEST}/etc/vmware/icu"
+          ln -s ${FLATPAK_DEST}/lib/vmware-ovftool/ovftool "${FLATPAK_DEST}/bin/ovftool"
+          ln -s ${FLATPAK_DEST}/lib/vmware-vix/libvixAllProducts.so "${FLATPAK_DEST}/lib/libvixAllProducts.so"
+
+      - chmod +x "${FLATPAK_DEST}/bin/"*
+      - sed -i 's@ETCDIR=.*@ETCDIR=/app/etc/vmware@g' "${FLATPAK_DEST}/bin/vmware"
+      - sed -i 's@ETCDIR=.*@ETCDIR=/app/etc/vmware@g' "${FLATPAK_DEST}/bin/vmware-modconfig"
+      # - sed -i 's@\$libdir@/app@g' "${FLATPAK_DEST}/bin/vmware-modconfig"
+      # - sed -i 's@\$libdir@/app@g' "${FLATPAK_DEST}/bin/vmware"
+    sources:
+      - type: file
+        url: https://archive.org/download/VMware-Workstation-Full-26H1-25388281.x86_64/VMware-Workstation-Full-26H1-25388281.x86_64.bundle
+        sha256: 3f6d2501e654dbc7701a8290ff6ffcfba6c5444cd5f35f4933cd08c9499f6d84
+      - type: file
+        path: files/configure-initscript.sh
+      - type: file
+        path: files/vmware-vix-bootstrap
+      - type: file
+        path: files/vmware-bootstrap
+      - type: file
+        path: files/config
